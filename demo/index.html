@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading list · filterSearch</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #232c2a; background: #f8f6ef; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 44rem; margin: auto; padding: clamp(1.5rem, 6vw, 4rem) 1.25rem; }
+    header, section, li { display: flex; align-items: center; gap: 1rem; }
+    header, section { justify-content: space-between; }
+    header { border-bottom: 1px solid #bdc6bd; padding-bottom: .8rem; color: #276452; }
+    header span, output, small { font: .85rem ui-monospace, monospace; }
+    h1 { font: 500 clamp(2.6rem, 8vw, 4rem)/1.1 Georgia, serif; margin: .65em 0 .3em; }
+    label { display: block; color: #505d57; margin-bottom: .9rem; }
+    input { width: 100%; font: inherit; padding: .9rem 1rem; border: 1px solid #77877e; border-radius: .5rem; }
+    input:focus { outline: 3px solid #8dcaba; outline-offset: 2px; }
+    section { margin-top: 1.75rem; }
+    h2 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+    ul { margin: .25rem 0 0; padding: 0; }
+    li { padding: .9rem 0; border-top: 1px solid #d5dbd2; }
+    li::before { content: ""; flex: 0 0 2.2rem; height: 3rem; background: var(--cover);
+      border-radius: 3px 5px 5px 3px; box-shadow: inset 4px 0 #0002, inset 6px 0 #fff3; }
+    strong { display: block; font: 600 1.15rem Georgia, serif; }
+    li span { font-size: .9rem; }
+    small { margin-left: auto; color: #526057; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><b>filterSearch</b><span>Live demo</span></header>
+    <h1>Reading list</h1>
+    <label for="search">Search by title, author or year. Try “austen 1815”.</label>
+    <input id="search" type="search" placeholder="Search books" aria-controls="books">
+    <section><h2>Books</h2><output for="search" aria-live="polite"></output></section>
+    <ul id="books">
+      <li style="--cover:#ba5b3c"><span><strong>Pride and Prejudice</strong> Jane Austen</span><small>1813</small></li>
+      <li style="--cover:#266456"><span><strong>Emma</strong> Jane Austen</span><small>1815</small></li>
+      <li style="--cover:#436587"><span><strong>Frankenstein</strong> Mary Shelley</span><small>1818</small></li>
+      <li style="--cover:#c79537"><span><strong>Jane Eyre</strong> Charlotte Brontë</span><small>1847</small></li>
+      <li style="--cover:#884950"><span><strong>Middlemarch</strong> George Eliot</span><small>1871</small></li>
+      <li style="--cover:#716187"><span><strong>Mrs Dalloway</strong> Virginia Woolf</span><small>1925</small></li>
+    </ul>
+  </main>
+  <script src="../dist/filterSearch.js"></script>
+  <script>
+    const books = document.querySelector('#books');
+    const count = document.querySelector('output');
+    filterSearch('#search', books, () => {
+      const items = Array.from(books.children);
+      const matches = items.filter(item => item.style.display !== 'none').length;
+      count.value = matches ? `${matches} of ${items.length}` : 'No matches';
+    });
+  </script>
+</body>
+</html>
