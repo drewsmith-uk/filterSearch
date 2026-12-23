@@ -155,3 +155,111 @@ test('failed initialisation restores items and removes listeners', t => {
   assert.equal(visible().length, 3);
   assert.equal(callback.mock.callCount(), 1);
 });
+
+test('a native reset clears the filter and updates the callback once', t => {
+  const { input, edit, visible } = fixture(t, `
+    <form><input><button type="reset">Clear</button></form>
+    <ul><li>Apple</li><li>Pear</li></ul>`);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const results = [];
+  filterSearch('input', 'ul', () => results.push(visible()));
+  edit('pear');
+  input.form.querySelector('button').click();
+  t.mock.timers.tick(1);
+  assert.deepEqual(results, [['Apple', 'Pear'], ['Pear'], ['Apple', 'Pear']]);
+});
+
+test('reset uses the active field default and replaces a pending debounce', t => {
+  const { input, document, edit, visible } = fixture(t, `
+    <form><input value="apple"><input value="pear"></form>
+    <ul><li>Apple</li><li>Pear</li></ul>`);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const callback = t.mock.fn();
+  filterSearch('input', 'ul', 100, callback);
+  edit('missing', document.querySelectorAll('input')[1]);
+  input.form.reset();
+  t.mock.timers.tick(1);
+  assert.deepEqual(visible(), ['Pear']);
+  t.mock.timers.tick(100);
+  assert.equal(callback.mock.callCount(), 2);
+});
+
+test('a cancelled reset leaves pending input intact', t => {
+  const { input, edit, visible } = fixture(t, '<form><input></form><ul><li>Apple</li></ul>');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const callback = t.mock.fn();
+  filterSearch('input', 'ul', 100, callback);
+  input.form.addEventListener('reset', event => event.preventDefault());
+  edit('pear');
+  input.form.reset();
+  t.mock.timers.tick(1);
+  assert.equal(callback.mock.callCount(), 1);
+  t.mock.timers.tick(99);
+  assert.deepEqual(visible(), []);
+  assert.equal(callback.mock.callCount(), 2);
+});
+
+test('unrelated resets, newer edits and destroy do not leave stale reset work', t => {
+  const { input, document, edit, visible } = fixture(t, `
+    <form><input></form><form><input></form><ul><li>Apple</li></ul>`);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const callback = t.mock.fn();
+  const destroy = filterSearch('input', 'ul', callback);
+  edit('pear');
+  document.forms[1].reset();
+  t.mock.timers.tick(1);
+  assert.deepEqual(visible(), []);
+  input.form.reset();
+  edit('pear');
+  t.mock.timers.tick(1);
+  assert.deepEqual(visible(), []);
+  input.form.reset();
+  destroy();
+  t.mock.timers.tick(1);
+  input.form.reset();
+  t.mock.timers.tick(1);
+  assert.equal(callback.mock.callCount(), 3);
+  assert.deepEqual(visible(), ['Apple']);
+});
+
+test('non-matches override important CSS even with inline display none', t => {
+  const { list, edit } = fixture(t, `
+    <style>.desktop { display: flex !important }</style>
+    <input><ul><li class="desktop" style="display: none">Apple</li></ul>`);
+  const { style } = list.firstElementChild;
+  filterSearch('input', list);
+  edit('pear');
+  assert.equal(style.display, 'none');
+  assert.equal(style.getPropertyPriority('display'), 'important');
+  edit('');
+  assert.equal(style.display, 'none');
+  assert.equal(style.getPropertyPriority('display'), '');
+});
+
+test('clearing and destroying respect newer display changes by the page', t => {
+  const { list, edit } = fixture(t);
+  const { style } = list.firstElementChild;
+  const destroy = filterSearch('input', list);
+  edit('pear');
+  style.display = 'none';
+  edit('');
+  assert.equal(style.display, 'none');
+  assert.equal(style.getPropertyPriority('display'), '');
+  edit('pear');
+  style.setProperty('display', 'grid', 'important');
+  destroy();
+  assert.equal(style.display, 'grid');
+  assert.equal(style.getPropertyPriority('display'), 'important');
+});
+
+test('a repeated non-match remembers the latest page layout', t => {
+  const { list, edit } = fixture(t);
+  const { style } = list.firstElementChild;
+  filterSearch('input', list);
+  edit('pear');
+  style.display = 'flex';
+  edit('missing');
+  assert.equal(style.display, 'none');
+  edit('');
+  assert.equal(style.display, 'flex');
+});

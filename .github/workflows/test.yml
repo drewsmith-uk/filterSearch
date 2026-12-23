@@ -18,4 +18,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm pack --dry-run
+      - name: Install and test the tarball in a clean project
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd "$(mktemp -d)"
+          npm init -y
+          npm install "$RUNNER_TEMP"/filtersearch-*.tgz
+          node -e "require('filtersearch')(null, null)()"
+          node --input-type=module -e "import filterSearch from 'filtersearch'; filterSearch(null, null)()"

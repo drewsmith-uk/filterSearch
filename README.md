@@ -26,14 +26,12 @@ Typing `apple RED` leaves only **Red apple**. Clear the field to restore the lis
 
 ## Installation
 
-Until the npm release, install the v2 branch directly from GitHub with a current Node.js 24 and npm.
-The Git install runs the build during preparation.
+Install directly from GitHub using a current Node.js 22 or 24 release and npm.
+Allow npm to run the package's `prepare` script to build the CommonJS and classic browser bundle.
 
 ```sh
-npm install github:drewsmith-uk/filterSearch#feature/vanilla-js
+npm install github:drewsmith-uk/filterSearch
 ```
-
-Once v2 is merged, use `npm install github:drewsmith-uk/filterSearch` instead.
 
 With a bundler, use the default ES module export.
 
@@ -83,11 +81,27 @@ Use one active filter per list. Calling `destroy()` removes its listeners, cance
 Whitespace separates terms. An empty or whitespace-only query removes filtering.
 Items already hidden by the page stay hidden. If either selector matches nothing, the call returns a harmless cleanup function and skips the callback. Invalid CSS selectors throw the browser's syntax error.
 
-After programmatically changing the field or adding items, dispatch an input event to refresh the results.
+### Form resets
+
+Resetting the form containing the most recently edited field restores the results for
+that field's default value. This runs on the next event loop turn, after the browser
+resets the field, and replaces any pending search. Cancelling the reset leaves the
+search unchanged.
+
+### Updating the list
+
+After changing the field programmatically or adding, removing or replacing items,
+dispatch an input event to refresh the results. The next pass also releases references
+to filtered items that have left the list.
 
 ```js
 input.dispatchEvent(new Event('input'));
 ```
+
+To hide non-matches, filterSearch temporarily sets inline `display: none !important`.
+If your page replaces that declaration, clearing the search or calling `destroy()`
+preserves the newer value. An identical inline declaration is indistinguishable
+from the one filterSearch applied.
 
 ## Migrating from 1.x
 
@@ -102,3 +116,7 @@ event for manual updates. jQuery is no longer required.
 Use a current Node.js 22 or 24 release. Run `npm ci` to install development dependencies and
 build the classic script. Open [demo/index.html](demo/index.html) locally to try it.
 Run `npm test` to rebuild and run the suite, or `npm run build` to rebuild only.
+
+## Licence
+
+[ISC](LICENSE)

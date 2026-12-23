@@ -22,12 +22,23 @@ export default function filterSearch(input, list, delay = 0, callback) {
   }
 
   const hidden = new Map();
+  const forms = new Set(inputs.map(field => field.form).filter(Boolean));
+  let active = inputs[0];
   let timer;
+  let resetTimer;
+
+  function hasHideStyle(item) {
+    return item.style.display === 'none' &&
+      item.style.getPropertyPriority('display') === 'important';
+  }
 
   function restore(item) {
     const previous = hidden.get(item);
     if (!previous) return;
-    item.style.setProperty('display', previous.value, previous.priority);
+    // The page may have replaced our declaration while the item was filtered.
+    if (hasHideStyle(item)) {
+      item.style.setProperty('display', previous.value, previous.priority);
+    }
     hidden.delete(item);
   }
 
@@ -44,7 +55,7 @@ export default function filterSearch(input, list, delay = 0, callback) {
         const text = terms.length ? item.textContent.toLowerCase() : '';
         if (terms.every(term => text.includes(term))) {
           restore(item);
-        } else if (item.style.display !== 'none') {
+        } else if (!hasHideStyle(item)) {
           hidden.set(item, {
             value: item.style.display,
             priority: item.style.getPropertyPriority('display')
@@ -57,25 +68,43 @@ export default function filterSearch(input, list, delay = 0, callback) {
     if (typeof callback === 'function') callback();
   }
 
+  function cancelPending() {
+    clearTimeout(timer);
+    clearTimeout(resetTimer);
+  }
+
+  function refresh() {
+    cancelPending();
+    apply(active.value);
+  }
+
   function onInput(event) {
-    const field = event.currentTarget;
-    if (delay > 0) {
-      clearTimeout(timer);
-      timer = setTimeout(() => apply(field.value), delay);
-    } else {
-      apply(field.value);
-    }
+    active = event.currentTarget;
+    cancelPending();
+    if (delay > 0) timer = setTimeout(refresh, delay);
+    else apply(active.value);
+  }
+
+  function onReset(event) {
+    if (event.target !== active.form) return;
+    // The browser restores defaults after dispatching the cancellable reset event.
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      if (!event.defaultPrevented) refresh();
+    }, 0);
   }
 
   function destroy() {
-    clearTimeout(timer);
+    cancelPending();
     for (const field of inputs) field.removeEventListener('input', onInput);
+    for (const form of forms) form.removeEventListener('reset', onReset);
     for (const item of hidden.keys()) restore(item);
   }
 
   for (const field of inputs) field.addEventListener('input', onInput);
+  for (const form of forms) form.addEventListener('reset', onReset);
   try {
-    apply(inputs[0].value);
+    apply(active.value);
   } catch (error) {
     destroy();
     throw error;
