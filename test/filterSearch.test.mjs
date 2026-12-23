@@ -38,6 +38,57 @@ test('matches all terms in any order across descendant text', t => {
   assert.equal(visible().length, 3);
 });
 
+test('AND is the default with or without options and can be selected explicitly', t => {
+  const { input, list, visible } = fixture(t);
+  input.value = 'apple red';
+  for (const args of [[], [{}], [{ match: 'and' }]]) {
+    const destroy = filterSearch(input, list, ...args);
+    assert.deepEqual(visible(), ['Red Apple']);
+    destroy();
+  }
+});
+
+test('OR accepts any term, ignores case and restores all items for empty queries', t => {
+  const { input, edit, visible } = fixture(t);
+  input.value = '  GREEN\t  pEaR ';
+  filterSearch('input', 'ul', { match: 'or' });
+  assert.deepEqual(visible(), ['Green apple', 'Red pear']);
+  edit('apple red');
+  assert.deepEqual(visible(), ['Red Apple', 'Green apple', 'Red pear']);
+  edit('orange banana');
+  assert.deepEqual(visible(), []);
+  edit('   ');
+  assert.equal(visible().length, 3);
+  edit('apple');
+  assert.deepEqual(visible(), ['Red Apple', 'Green apple']);
+  edit('');
+  assert.equal(visible().length, 3);
+});
+
+test('options combine OR with debouncing, callbacks and cleanup', t => {
+  const { input, list, edit, visible } = fixture(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const results = [];
+  const destroy = filterSearch(input, list, {
+    match: 'or',
+    delay: 100,
+    callback: () => results.push(visible())
+  });
+  assert.equal(results.length, 1);
+  edit('apple');
+  t.mock.timers.tick(50);
+  edit('green pear');
+  t.mock.timers.tick(99);
+  assert.equal(results.length, 1);
+  t.mock.timers.tick(1);
+  assert.deepEqual(results[1], ['Green apple', 'Red pear']);
+  edit('missing');
+  destroy();
+  t.mock.timers.tick(100);
+  assert.equal(results.length, 2);
+  assert.equal(visible().length, 3);
+});
+
 test('clearing the initial query restores items synchronously before the callback', t => {
   const { input, list, edit, visible } = fixture(t);
   input.value = 'pear';

@@ -7,19 +7,22 @@ function resolve(target) {
  * Filter the direct children of each list. The most recently edited input wins.
  * @param {string|HTMLInputElement|HTMLTextAreaElement} input
  * @param {string|Element} list
- * @param {number|Function} [delay] Debounce time in milliseconds, or the callback.
- * @param {Function} [callback] Called after each pass, including initialisation.
+ * @param {{match?: 'and'|'or', delay?: number, callback?: Function}|number|Function} [options]
+ *   Matching options, a debounce delay in milliseconds, or the callback.
+ * @param {Function} [onUpdate] Callback following a positional delay.
  * @returns {Function} Remove the listeners and restore filtered items.
  */
-export default function filterSearch(input, list, delay = 0, callback) {
+export default function filterSearch(input, list, options = 0, onUpdate) {
   const inputs = resolve(input).filter(field => typeof field.value === 'string');
   const lists = new Set(resolve(list));
   if (!inputs.length || !lists.size) return () => {};
 
-  if (typeof delay === 'function') {
-    callback = delay;
-    delay = 0;
+  if (typeof options === 'function') {
+    options = { callback: options };
+  } else if (options === null || typeof options !== 'object') {
+    options = { delay: options, callback: onUpdate };
   }
+  const { match = 'and', delay = 0, callback } = options;
 
   const hidden = new Map();
   const forms = new Set(inputs.map(field => field.form).filter(Boolean));
@@ -53,7 +56,10 @@ export default function filterSearch(input, list, delay = 0, callback) {
     for (const container of lists) {
       for (const item of container.children) {
         const text = terms.length ? item.textContent.toLowerCase() : '';
-        if (terms.every(term => text.includes(term))) {
+        const matches = !terms.length || (match === 'or'
+          ? terms.some(term => text.includes(term))
+          : terms.every(term => text.includes(term)));
+        if (matches) {
           restore(item);
         } else if (!hasHideStyle(item)) {
           hidden.set(item, {

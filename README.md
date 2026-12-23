@@ -1,6 +1,7 @@
 # filterSearch
 
-Filter a list as you type. Each item must contain **every** search term, in any order.
+Filter a list as you type. By default, items must contain **every** search term (AND).
+Use `{ match: 'or' }` to show items containing **any** term (OR).
 Matching ignores case and uses the text of each direct child, including nested text.
 No runtime dependencies.
 
@@ -22,7 +23,15 @@ With the [source](src/filterSearch.mjs) on your web server, use a native browser
 </script>
 ```
 
-Typing `apple RED` leaves only **Red apple**. Clear the field to restore the list.
+Try typing `apple RED`. To try OR matching, replace the call above with
+`filterSearch('#search', '#fruit', { match: 'or' })`.
+
+| Mode | Results for `apple RED` |
+| --- | --- |
+| AND (default) | Red apple |
+| OR | Red apple, Green apple, Red pear |
+
+Clear the field to restore the list in either mode.
 
 ## Installation
 
@@ -56,27 +65,41 @@ The same file registers an anonymous module when loaded through AMD.
 ## API
 
 ```js
-const destroy = filterSearch(input, list, delay, callback);
+const destroy = filterSearch(input, list, options);
 ```
 
 - **input** accepts a CSS selector or an input or textarea element. The first matched field supplies the initial query. The most recently edited field controls the results. Fields keep their own values.
 - **list** accepts a CSS selector or a container element. All matching containers are filtered. The library resolves selectors once and reads the current children on each pass.
-- **delay** is optional. A positive number waits that many milliseconds after the latest input event. With zero or no delay, the update is synchronous.
-- **callback** is optional. It receives no arguments and runs once after each completed pass across all lists, including immediately on initialisation. Pass it as the third argument to omit the delay.
+
+The options object and all its properties are optional.
+
+- **match** defaults to `'and'` (every term). Set it to `'or'` to match at least one term. Term order doesn't matter in either mode.
+- **delay** defaults to `0` for synchronous updates. A positive number waits that many milliseconds after the latest input event.
+- **callback** receives no arguments and runs once after each completed pass across all lists, including immediately on initialisation.
 
 ```js
 const input = document.querySelector('#search');
 const list = document.querySelector('#fruit');
 
-const destroy = filterSearch(input, list, 200, () => {
-  console.log('Results updated');
+const destroy = filterSearch(input, list, {
+  match: 'or',
+  delay: 200,
+  callback: () => console.log('Results updated')
 });
 
 // Call destroy() when removing or reinitialising the component.
 ```
 
-Other valid calls include `filterSearch(input, list, 200)` and `filterSearch(input, list, onUpdate)`.
-Use one active filter per list. Calling `destroy()` removes its listeners, cancels pending work and restores the display styles it changed. It is safe to call repeatedly.
+The positional forms still use AND matching. Choose one of these calls per list.
+
+```js
+filterSearch(input, list);
+filterSearch(input, list, 200);
+filterSearch(input, list, onUpdate);
+filterSearch(input, list, 200, onUpdate);
+```
+
+Calling `destroy()` removes the filter's listeners, cancels pending work and restores the display styles it changed. It is safe to call repeatedly.
 
 Whitespace separates terms. An empty or whitespace-only query removes filtering.
 Items already hidden by the page stay hidden. If either selector matches nothing, the call returns a harmless cleanup function and skips the callback. Invalid CSS selectors throw the browser's syntax error.
