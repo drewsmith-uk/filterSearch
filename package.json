@@ -1,25 +1,45 @@
 {
-  "name": "jquery.filtersearch",
-  "version": "1.2.5",
-  "description": "Simple jQuery search filter plugin.",
-  "main": "src/jquery.filterSearch.js",
+  "name": "filtersearch",
+  "version": "2.0.0",
+  "description": "Filter lists as you type with a dependency-free JavaScript function.",
+  "main": "./dist/filterSearch.js",
+  "module": "./src/filterSearch.mjs",
+  "exports": {
+    ".": {
+      "import": "./src/filterSearch.mjs",
+      "require": "./dist/filterSearch.js",
+      "default": "./src/filterSearch.mjs"
+    },
+    "./dist/filterSearch.js": "./dist/filterSearch.js"
+  },
+  "files": [
+    "src/filterSearch.mjs",
+    "dist/filterSearch.js"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "rollup src/filterSearch.mjs --format umd --name filterSearch --file dist/filterSearch.js",
+    "prepare": "npm run build",
+    "pretest": "npm run build",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/drewstiff/jquery.filterSearch.git"
+    "url": "git+https://github.com/drewsmith-uk/filterSearch.git"
   },
   "keywords": [
-    "jquery-plugin",
-    "ecosystem:jquery",
     "filter",
-    "search"
+    "search",
+    "vanilla-js",
+    "live-search"
   ],
   "author": "Drew Smith",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/drewstiff/jquery.filterSearch/issues"
+    "url": "https://github.com/drewsmith-uk/filterSearch/issues"
   },
-  "homepage": "https://github.com/drewstiff/jquery.filterSearch"
+  "homepage": "https://github.com/drewsmith-uk/filterSearch#readme",
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "rollup": "^5.2.1"
+  }
 }
