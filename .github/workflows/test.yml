@@ -1,0 +1,28 @@
+name: Test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Install and test the tarball in a clean project
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd "$(mktemp -d)"
+          npm init -y
+          npm install "$RUNNER_TEMP"/filtersearch-*.tgz
+          node -e "require('filtersearch')(null, null)()"
+          node --input-type=module -e "import filterSearch from 'filtersearch'; filterSearch(null, null)()"
